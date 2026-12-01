@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#010A13" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Hextech Remote — League Companion</title>
+  <link rel="icon" type="image/png" href="/icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="hex-bg-vignette"></div>
+
+  <div id="app" class="app-shell">
+    <!-- Top Hextech Header -->
+    <header class="hex-header">
+      <div class="brand">
+        <div class="hex-crest" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="24" height="24">
+            <polygon points="16,2 28,9 28,23 16,30 4,23 4,9" fill="none" stroke="currentColor" stroke-width="2" />
+            <polygon points="16,7 23,11 23,21 16,25 9,21 9,11" fill="currentColor" opacity="0.25" />
+            <circle cx="16" cy="16" r="3" fill="#0AC8B9" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-title">HEXTECH REMOTE</span>
+          <span id="summonerName" class="brand-sub">Waiting for League Client...</span>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <span id="statusPill" class="status-pill status-waiting">OFFLINE</span>
+        <button id="soundToggleBtn" class="icon-btn" title="Sound & Vibration" aria-label="Toggle Sound">
+          <span id="soundIcon">🔔</span>
+        </button>
+        <button id="qrBtn" class="icon-btn" title="Connect Phone (QR)" aria-label="Connect Phone">
+          <span>QR</span>
+        </button>
+        <button id="demoBtn" class="icon-btn" title="Interactive Demo Mode" aria-label="Demo Mode">
+          <span>DEMO</span>
+        </button>
+        <button id="quitBtn" class="icon-btn hidden" title="Stop Hextech Remote" aria-label="Quit">
+          <span>QUIT</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main View: Waiting for Queue / Lobby -->
+    <main id="idleView" class="view active">
+      <div class="queue-stage">
+        <div id="queueModeBanner" class="queue-mode-banner hidden">RANKED SOLO/DUO • SUMMONER'S RIFT</div>
+        <div id="partyRolePill" class="party-role-pill hidden"></div>
+
+        <div id="queueRing" class="hex-ring-container">
+          <div class="hex-ring outer"></div>
+          <div class="hex-ring middle"></div>
+          <div class="hex-ring inner"></div>
+          <div class="hex-core">
+            <div id="queueBadge" class="queue-badge">CLIENT</div>
+            <div id="queueTimerWrap" class="queue-timer-wrap hidden">
+              <div id="queueTimerDisplay" class="queue-timer-value">00:00</div>
+              <div id="queueEstDisplay" class="queue-est-value">EST 01:35</div>
+            </div>
+            <h1 id="idleTitle" class="idle-title">SUMMONER'S RIFT</h1>
+            <p id="idleSubtitle" class="idle-subtitle">Open League of Legends on your PC to sync automatically.</p>
+          </div>
+        </div>
+
+        <div id="queuePrimaryActions" class="queue-primary-actions">
+          <button id="playAgainBtn" class="hex-btn hex-btn-cyan hidden">
+            <span>PLAY AGAIN</span>
+          </button>
+          <button id="findMatchBtn" class="hex-btn hex-btn-cyan hidden">
+            <span>FIND MATCH</span>
+          </button>
+          <button id="cancelQueueBtn" class="hex-btn hex-btn-danger hidden">
+            <span>CANCEL QUEUE</span>
+          </button>
+          <button id="simMatchPopBtn" class="hex-btn hex-btn-gold hidden">
+            <span>SIMULATE MATCH FOUND</span>
+          </button>
+          <button id="simPenaltyBtn" class="hex-btn hex-btn-secondary hidden">
+            <span>SIMULATE PENALTY QUEUE</span>
+          </button>
+          <button id="simMemberBtn" class="hex-btn hex-btn-secondary hidden">
+            <span>SIMULATE NON-LEADER PARTY</span>
+          </button>
+          <button id="simInGameBtn" class="hex-btn hex-btn-secondary hidden">
+            <span>SIMULATE IN-GAME COMPANION</span>
+          </button>
+        </div>
+
+        <!-- Penalized / Low-Priority Queue Card -->
+        <section id="penaltyCard" class="penalty-card hidden" aria-label="Queue Penalty">
+          <div class="penalty-header">
+            <span id="penaltyTypeBadge" class="penalty-badge">LOW PRIORITY QUEUE</span>
+            <span id="penaltyCountdown" class="penalty-countdown">00:15</span>
+          </div>
+          <div class="penalty-track">
+            <div id="penaltyProgressFill" class="penalty-fill"></div>
+          </div>
+          <p class="penalty-desc">Matchmaking starts automatically at 00:00 — enable Auto-Accept to walk away.</p>
+        </section>
+
+        <!-- AFK Companion Panel -->
+        <section class="afk-panel" aria-label="AFK Companion Controls">
+          <div class="afk-row">
+            <div class="afk-text">
+              <span class="afk-label">AUTO-ACCEPT MATCH</span>
+              <span class="afk-desc">PC server accepts automatically even if phone locks</span>
+            </div>
+            <label class="hex-switch">
+              <input id="autoAcceptToggle" type="checkbox" />
+              <span class="hex-slider"></span>
+            </label>
+          </div>
+          <div class="afk-row">
+            <div class="afk-text">
+              <span class="afk-label">KEEP SCREEN AWAKE</span>
+              <span class="afk-desc">Prevents your phone screen from sleeping while waiting</span>
+            </div>
+            <label class="hex-switch">
+              <input id="wakeLockToggle" type="checkbox" />
+              <span class="hex-slider"></span>
+            </label>
+          </div>
+          <div class="afk-row">
+            <div class="afk-text">
+              <span class="afk-label">AFK BACKUP (BAN / PICK)</span>
+              <span id="afkSummary" class="afk-desc">Auto-locks backup at 4s left: Zed / Jinx</span>
+            </div>
+            <div class="afk-row-controls">
+              <button id="afkConfigBtn" class="icon-btn" type="button">EDIT</button>
+              <label class="hex-switch">
+                <input id="afkBackupToggle" type="checkbox" />
+                <span class="hex-slider"></span>
+              </label>
+            </div>
+          </div>
+        </section>
+
+        <div class="hex-divider">
+          <span class="diamond"></span>
+        </div>
+
+        <div class="idle-controls">
+          <button id="startDemoBtn" class="hex-btn hex-btn-gold">
+            <span>PREVIEW WAITING FOR QUEUE (DEMO)</span>
+          </button>
+          <button id="openQrInlineBtn" class="hex-btn hex-btn-secondary">
+            <span>CONNECT PHONE VIA QR</span>
+          </button>
+        </div>
+      </div>
+    </main>
+
+    <!-- Main View: Champion Select -->
+    <main id="champSelectView" class="view">
+      <!-- Phase & Timer -->
+      <section class="cs-topbar">
+        <div class="cs-phase-row">
+          <span id="csPhaseLabel" class="cs-phase-label">DECLARE YOUR CHAMPION</span>
+          <span id="csTimerText" class="cs-timer-text">30</span>
+        </div>
+        <div class="cs-timer-track">
+          <div id="csTimerFill" class="cs-timer-fill"></div>
+        </div>
+
+        <!-- Bans Strip -->
+        <div class="bans-strip">
+          <div class="bans-group">
+            <span class="bans-label ally">ALLY BANS</span>
+            <div id="allyBans" class="bans-slots"></div>
+          </div>
+          <div class="bans-group right">
+            <span class="bans-label enemy">ENEMY BANS</span>
+            <div id="enemyBans" class="bans-slots"></div>
+          </div>
+        </div>
+
+        <!-- Draft Coach Bar -->
+        <button id="draftCoachBar" type="button" class="draft-coach-bar hidden">
+          <span class="dc-badge">HEXTECH COACH</span>
+          <span id="draftCoachSummary" class="dc-summary">Analyzing drafts...</span>
+          <span class="dc-arrow">VIEW &rsaquo;</span>
+        </button>
+
+        <!-- Draft Threat Alerts -->
+        <div id="csThreatStrip" class="cs-threat-strip hidden"></div>
+
+        <!-- Incoming Swap Request Banner -->
+        <div id="csSwapBanner" class="cs-swap-banner hidden">
+          <span id="swapMessage" class="swap-message">Swap request received</span>
+          <div class="swap-actions">
+            <button id="swapAcceptBtn" class="hex-btn hex-btn-cyan swap-btn"><span>ACCEPT</span></button>
+            <button id="swapDeclineBtn" class="hex-btn hex-btn-danger swap-btn"><span>DECLINE</span></button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Team Roster Toggle & Strip -->
+      <section class="cs-roster-section">
+        <div class="roster-tabs">
+          <button id="tabAllyBtn" class="roster-tab active">YOUR TEAM</button>
+          <button id="tabEnemyBtn" class="roster-tab">ENEMY TEAM</button>
+        </div>
+        <div id="teamRoster" class="team-roster"></div>
+      </section>
+
+      <!-- Search & Role Filters -->
+      <section class="cs-filters">
+        <div class="search-wrap">
+          <input id="champSearch" type="search" placeholder="Search champion..." autocomplete="off" />
+        </div>
+        <div id="roleFilters" class="role-pills">
+          <button class="role-pill active" data-role="All">All</button>
+          <button class="role-pill" data-role="Fighter">Fighter</button>
+          <button class="role-pill" data-role="Mage">Mage</button>
+          <button class="role-pill" data-role="Assassin">Assassin</button>
+          <button class="role-pill" data-role="Marksman">Marksman</button>
+          <button class="role-pill" data-role="Support">Support</button>
+          <button class="role-pill" data-role="Tank">Tank</button>
+        </div>
+      </section>
+
+      <!-- Favorite Champions Pin Bar -->
+      <div id="favChampsBar" class="fav-champs-bar hidden"></div>
+
+      <!-- Champion Grid -->
+      <section id="champGrid" class="champ-grid" aria-label="Champions"></section>
+
+      <!-- Sticky Bottom Action Bar -->
+      <footer class="cs-footer">
+        <div class="cs-selected-preview">
+          <img id="selectedChampImg" class="selected-thumb hidden" alt="" />
+          <div class="selected-meta">
+            <span id="selectedChampName" class="selected-name">Select a Champion</span>
+            <span id="selectedActionHint" class="selected-hint">Waiting for your turn...</span>
+          </div>
+          <button id="favToggleBtn" type="button" class="fav-star-btn hidden" title="Pin Favorite">☆</button>
+        </div>
+
+        <div class="cs-footer-actions">
+          <button id="chatBtn" type="button" class="icon-btn skins-btn" title="Team Chat">CHAT <span id="chatBadge" class="chat-badge hidden">0</span></button>
+          <button id="skinsBtn" class="icon-btn skins-btn hidden" title="Select Skin">SKIN</button>
+          <button id="runesBtn" class="spells-btn" title="Rune Pages">
+            <img id="runePrimaryImg" class="spell-icon" alt="Primary Rune" />
+            <img id="runeSecondaryImg" class="spell-icon" alt="Secondary Rune" />
+          </button>
+          <button id="spellsBtn" class="spells-btn" title="Summoner Spells">
+            <img id="spell1Img" class="spell-icon" alt="Spell 1" />
+            <img id="spell2Img" class="spell-icon" alt="Spell 2" />
+          </button>
+          <button id="lockInBtn" class="hex-btn hex-btn-cyan" disabled>
+            <span id="lockInLabel">LOCK IN</span>
+          </button>
+        </div>
+      </footer>
+    </main>
+
+    <!-- Main View: In-Game Live Match Companion -->
+    <main id="inGameView" class="view">
+      <section class="ig-topbar">
+        <div class="ig-me-row">
+          <img id="igMyChampImg" class="ig-my-champ" alt="Your Champion" />
+          <div class="ig-me-meta">
+            <div class="ig-me-title-row">
+              <span id="igModeLabel" class="ig-mode-label">SUMMONER'S RIFT</span>
+              <span id="igClock" class="ig-clock">00:00</span>
+            </div>
+            <span id="igMyStats" class="ig-my-stats">0/0/0 • 0 CS • Lv 1</span>
+          </div>
+          <button id="igRefreshBtn" class="icon-btn" title="Refresh Scouting & Live Stats">SYNC</button>
+        </div>
+
+        <div class="ig-tabs">
+          <button id="igTabMatchup" class="ig-tab active">MATCHUP &amp; BUILD</button>
+          <button id="igTabScouting" class="ig-tab">SCOUTING</button>
+          <button id="igTabScoreboard" class="ig-tab">SCOREBOARD</button>
+        </div>
+      </section>
+
+      <section id="igPanelMatchup" class="ig-panel active">
+        <div id="igLaneCard" class="lane-matchup-card"></div>
+        <div id="igCompCard" class="dc-comp-card hidden"></div>
+        <div class="ig-section-title">ENEMY TEAM THREATS</div>
+        <div id="igThreatPills" class="threat-pills"></div>
+        <div class="ig-section-title">RECOMMENDED ADAPTIVE ITEMS</div>
+        <div id="igBuildList" class="build-list"></div>
+        <div class="ig-section-title">RUNE &amp; LANE NOTES</div>
+        <div id="igRuneAdviceList" class="advice-list"></div>
+      </section>
+
+      <section id="igPanelScouting" class="ig-panel">
+        <div class="roster-tabs ig-scout-toggle">
+          <button id="scoutEnemyBtn" class="roster-tab active">ENEMY TEAM</button>
+          <button id="scoutAllyBtn" class="roster-tab">YOUR TEAM</button>
+        </div>
+        <div id="igScoutList" class="scout-list"></div>
+      </section>
+
+      <section id="igPanelScoreboard" class="ig-panel">
+        <div id="igScoreboardList" class="scoreboard-list"></div>
+      </section>
+    </main>
+
+    <!-- Match Found Overlay -->
+    <div id="readyCheckOverlay" class="ready-overlay hidden" role="dialog" aria-modal="true">
+      <div class="ready-backdrop"></div>
+      <div class="ready-card">
+        <div class="ready-ring-wrap">
+          <svg class="ready-svg" viewBox="0 0 220 220">
+            <circle class="ready-track" cx="110" cy="110" r="98" />
+            <circle id="readyProgressCircle" class="ready-progress" cx="110" cy="110" r="98" />
+          </svg>
+          <div class="ready-center">
+            <span class="ready-eyebrow">MATCH FOUND</span>
+            <h2 class="ready-title">SUMMONER'S RIFT</h2>
+            <span id="readyCountdown" class="ready-countdown">12s</span>
+          </div>
+        </div>
+
+        <div id="readyResponseMsg" class="ready-response hidden">ACCEPTED — WAITING FOR PLAYERS</div>
+
+        <div class="ready-actions">
+          <button id="acceptQueueBtn" class="hex-btn hex-btn-cyan hex-btn-xl">
+            <span>ACCEPT!</span>
+          </button>
+          <button id="declineQueueBtn" class="hex-btn hex-btn-danger">
+            <span>DECLINE</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- QR Connect Modal -->
+    <div id="qrModal" class="modal hidden" role="dialog" aria-modal="true">
+      <div class="modal-backdrop" data-close-modal="qrModal"></div>
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3>CONNECT YOUR PHONE</h3>
+          <button class="modal-close" data-close-modal="qrModal">&times;</button>
+        </div>
+        <p class="modal-desc">Scan this QR code with your phone's camera (same Wi-Fi network) or open the URL below:</p>
+        <div id="lanAdapterPills" class="adapter-pills hidden"></div>
+        <div class="qr-frame">
+          <img id="qrImage" alt="QR Code" />
+        </div>
+        <div id="lanUrlBox" class="lan-url-box">http://localhost:3000</div>
+        <p class="modal-tip">Tip: If it still won't load, make sure Windows Firewall allows Node.js on your current network, or switch adapters above.</p>
+      </div>
+    </div>
+
+    <!-- Summoner Spells Modal -->
+    <div id="spellsModal" class="modal hidden" role="dialog" aria-modal="true">
+      <div class="modal-backdrop" data-close-modal="spellsModal"></div>
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3>SUMMONER SPELLS</h3>
+          <button class="modal-close" data-close-modal="spellsModal">&times;</button>
+        </div>
+        <div class="spell-slot-tabs">
+          <button id="slot1Btn" class="spell-slot-tab active">SPELL 1 (D)</button>
+          <button id="slot2Btn" class="spell-slot-tab">SPELL 2 (F)</button>
+        </div>
+        <div id="spellsGrid" class="spells-grid"></div>
+      </div>
+    </div>
+
+    <!-- Runes Modal -->
+    <div id="runesModal" class="modal hidden" role="dialog" aria-modal="true">
+      <div class="modal-backdrop" data-close-modal="runesModal"></div>
+      <div class="modal-card modal-card-tall">
+        <div class="modal-header">
+          <h3>RUNE PAGES</h3>
+          <button class="modal-close" data-close-modal="runesModal">&times;</button>
+        </div>
+        <div id="runePagesList" class="rune-pages-list"></div>
+        <div id="runeEditor" class="rune-editor hidden">
+          <div id="runeEditorTitle" class="rune-editor-title">EDIT ACTIVE PAGE</div>
+          <label class="rune-field-label">Primary Tree</label>
+          <div id="primaryTreePills" class="rune-tree-pills"></div>
+          <div id="primaryRuneRows" class="rune-rows"></div>
+          <label class="rune-field-label">Secondary Tree (Pick 2)</label>
+          <div id="secondaryTreePills" class="rune-tree-pills"></div>
+          <div id="secondaryRuneRows" class="rune-rows"></div>
+          <label class="rune-field-label">Stat Shards</label>
+          <div id="statShardRows" class="rune-rows"></div>
+          <button id="saveRunesBtn" class="hex-btn hex-btn-cyan rune-save-btn">
+            <span>SAVE RUNES</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Skins Modal -->
+    <div id="skinsModal" class="modal hidden" role="dialog" aria-modal="true">
+      <div class="modal-backdrop" data-close-modal="skinsModal"></div>
+      <div class="modal-card modal-card-tall">
+        <div class="modal-header">
+          <h3>CHAMPION SKINS</h3>
+          <button class="modal-close" data-close-modal="skinsModal">&times;</button>
+        </div>
+        <div id="skinsGrid" class="skins-grid"></div>
+      </div>
+    </div>
+
+    <!-- AFK Backup Modal -->
+    <div id="afkModal" class="modal hidden" role="dialog" aria-modal="true">
+      <div class="modal-backdrop" data-close-modal="afkModal"></div>
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3>AFK BACKUP PRIORITY</h3>
+          <button class="modal-close" data-close-modal="afkModal">&times;</button>
+        </div>
+        <p class="modal-desc">Only triggers if the Champ Select timer hits 4s left with no locked action.</p>
+        <div class="afk-select-grid">
+          <label class="rune-field-label">1st Backup Ban
+            <select id="afkBan1" class="hex-select"></select>
+          </label>
+          <label class="rune-field-label">2nd Backup Ban
+            <select id="afkBan2" class="hex-select"></select>
+          </label>
+          <label class="rune-field-label">1st Backup Pick
+            <select id="afkPick1" class="hex-select"></select>
+          </label>
+          <label class="rune-field-label">2nd Backup Pick
+            <select id="afkPick2" class="hex-select"></select>
+          </label>
+        </div>
+        <button id="saveAfkBtn" class="hex-btn hex-btn-cyan rune-save-btn">
+          <span>SAVE BACKUP</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Draft & Matchup Coach Modal -->
+    <div id="draftCoachModal" class="modal hidden" role="dialog" aria-modal="true">
+      <div class="modal-backdrop" data-close-modal="draftCoachModal"></div>
+      <div class="modal-card modal-card-tall">
+        <div class="modal-header">
+          <h3>HEXTECH COACH</h3>
+          <button class="modal-close" data-close-modal="draftCoachModal">&times;</button>
+        </div>
+        <div class="dc-scroll">
+          <div id="dcCompCompare" class="dc-comp-card"></div>
+          <div id="dcWinCondition" class="dc-win-cond"></div>
+          <div id="dcLaneSection">
+            <div class="ig-section-title">LANE MATCHUP</div>
+            <div id="dcLaneMatchup" class="dc-lane-box"></div>
+          </div>
+          <div id="dcPicksSection">
+            <div id="dcPicksTitle" class="ig-section-title">RECOMMENDED PICKS</div>
+            <div id="dcSuggestedPicks" class="dc-picks-list"></div>
+          </div>
+          <div id="dcRuneRecSection" class="dc-rune-box hidden">
+            <div class="ig-section-title">RECOMMENDED RUNES</div>
+            <div id="dcRuneSummary" class="dc-rune-summary"></div>
+            <button id="applyCoachRunesBtn" type="button" class="hex-btn hex-btn-cyan rune-save-btn">
+              <span>APPLY COACH RUNES</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Champ Select Team Chat Modal -->
+    <div id="chatModal" class="modal hidden" role="dialog" aria-modal="true">
+      <div class="modal-backdrop" data-close-modal="chatModal"></div>
+      <div class="modal-card modal-card-tall">
+        <div class="modal-header">
+          <h3>TEAM CHAT</h3>
+          <button class="modal-close" data-close-modal="chatModal">&times;</button>
+        </div>
+        <div id="chatMessages" class="chat-messages"></div>
+        <div id="chatQuickReplies" class="chat-quick-replies">
+          <button type="button" class="role-pill" data-chat="OMW!">OMW!</button>
+          <button type="button" class="role-pill" data-chat="Sure!">Sure!</button>
+          <button type="button" class="role-pill" data-chat="I'll go AP">I'll go AP</button>
+          <button type="button" class="role-pill" data-chat="I'll go AD">I'll go AD</button>
+          <button type="button" class="role-pill" data-chat="Need frontline">Need frontline</button>
+        </div>
+        <div class="chat-input-row">
+          <input id="chatInput" type="text" placeholder="Message team..." autocomplete="off" />
+          <button id="chatSendBtn" type="button" class="hex-btn hex-btn-cyan swap-btn"><span>SEND</span></button>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast" class="toast hidden"></div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

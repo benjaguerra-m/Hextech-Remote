@@ -1,0 +1,29 @@
+{
+  "name": "hextech-remote",
+  "version": "1.0.0",
+  "description": "Mobile-first League of Legends LCU companion app for Queue Management, Ready Check, and Champion Select",
+  "type": "module",
+  "main": "server.js",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "keywords": [
+    "league-of-legends",
+    "lcu",
+    "companion",
+    "mobile",
+    "queue-accepter",
+    "champion-select"
+  ],
+  "scripts": {
+    "start": "node server.js",
+    "check": "node --check server.js src/lcu.js src/ddragon.js src/demo.js src/draftcoach.js src/livegame.js public/app.js scripts/patch-check.mjs",
+    "patch-check": "node scripts/patch-check.mjs"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "qrcode": "^1.5.4",
+    "ws": "^8.18.1"
+  }
+}
